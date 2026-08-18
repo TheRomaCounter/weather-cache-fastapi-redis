@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Cache Service</title>
+    <style>
+        body {
+            background-color: #0b132b;
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .container {
+            max-width: 550px;
+            width: 100%;
+            background-color: #1c2541;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 32px;
+            border: 1px solid #3a506b;
+            box-sizing: border-box;
+        }
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(to right, #00b4d8, #90e0ef);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: #abc4ff;
+            text-align: center;
+            margin-bottom: 32px;
+            font-size: 15px;
+        }
+        .city-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .btn-city {
+            background-color: #3a506b;
+            color: #f8fafc;
+            font-weight: bold;
+            padding: 14px;
+            border: 1px solid #5bc0be;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .btn-city:hover {
+            background-color: #5bc0be;
+            color: #0b132b;
+        }
+        .btn-city:active {
+            transform: scale(0.98);
+        }
+        .result-box {
+            margin-top: 28px;
+            padding: 20px;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: #0b132b;
+            border: 1px solid #3a506b;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        .label {
+            color: #abc4ff;
+            font-weight: 500;
+        }
+        .value {
+            font-weight: 700;
+        }
+        .badge {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+        }
+        .badge-api {
+            background-color: rgba(234, 179, 8, 0.2);
+            color: #fde047;
+            border: 1px solid #ca8a04;
+        }
+        .badge-cache {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid #059669;
+        }
+        .error-box {
+            margin-top: 28px;
+            padding: 16px;
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            border-radius: 8px;
+            color: #fca5a5;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Weather Cache Service</h1>
+        <div class="subtitle">Select a city to retrieve live or cached climate telemetry maps</div>
+
+        <div class="city-grid">
+            <button class="btn-city" onclick="fetchWeather('moscow')">Moscow</button>
+            <button class="btn-city" onclick="fetchWeather('london')">London</button>
+            <button class="btn-city" onclick="fetchWeather('new-york')">New York</button>
+            <button class="btn-city" onclick="fetchWeather('tokyo')">Tokyo</button>
+        </div>
+
+        <div id="resultBlock" class="result-box" style="display: none;">
+            <div class="info-row">
+                <span class="label">City Location</span>
+                <span id="cityName" class="value"></span>
+            </div>
+            <div class="info-row">
+                <span class="label">Temperature</span>
+                <span id="cityTemp" class="value"></span>
+            </div>
+            <div class="info-row">
+                <span class="label">Wind Speed</span>
+                <span id="cityWind" class="value"></span>
+            </div>
+            <div class="info-row" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.2);">
+                <span class="label">Data Source</span>
+                <span id="dataSource" class="badge"></span>
+            </div>
+        </div>
+
+        <div id="errorBlock" class="error-box" style="display: none;"></div>
+    </div>
+
+    <script>
+        async function fetchWeather(city) {
+            const resultBlock = document.getElementById('resultBlock');
+            const errorBlock = document.getElementById('errorBlock');
+            
+            resultBlock.style.display = 'none';
+            errorBlock.style.display = 'none';
+
+            try {
+                const response = await fetch(`/api/weather/${city}`);
+                const resData = await response.json();
+
+                if (response.status !== 200) {
+                    throw new Error(resData.detail || 'Failed to fetch weather');
+                }
+
+                document.getElementById('cityName').innerText = resData.data.city;
+                document.getElementById('cityTemp').innerText = `${resData.data.temperature} °C`;
+                document.getElementById('cityWind').innerText = `${resData.data.windspeed} km/h`;
+                
+                const badge = document.getElementById('dataSource');
+                if (resData.source === 'cache') {
+                    badge.innerText = '⚡ REDIS CACHE';
+                    badge.className = 'badge badge-cache';
+                } else {
+                    badge.innerText = '🌐 EXTERNAL API';
+                    badge.className = 'badge badge-api';
+                }
+
+                resultBlock.style.display = 'block';
+            } catch (err) {
+                errorBlock.innerText = `❌ Error: ${err.message}`;
+                errorBlock.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
